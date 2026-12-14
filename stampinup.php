@@ -1,14 +1,14 @@
 <?php
 /**
  * @package Stampinup
- * @version 0.3
+ * @version 0.6
  */
 /*
 Plugin Name: Stampin Up easy
 Plugin URI: http://www.hosl.de/
 Description: This Plugin adds a shortcode for easy Stampin Up Product presentation and adds your demoid to every stampinup shop link to you place in the content.
 Author: Andreas H.
-Version: 0.5
+Version: 0.6
 Author URI: http://hosl.de/
 */
 
@@ -27,59 +27,55 @@ add_action( 'wp_enqueue_scripts', 'stampinup_enqueue_styles' );
  */
 function stempeltier_stampused_sc( $atts , $content = null ) {
     // Attributes
-    extract( shortcode_atts(
-            array(
-                'size' => 'small',
-                'style' => 'stampused',
-            ), $atts )
-            );
+    $atts = shortcode_atts(
+        array(
+            'size'  => 'small',
+            'style' => 'stampused',
+        ),
+        $atts
+    );
 
-    switch( true ) {
-        case strtolower($size) === "small":
-            $imgsize = "s";
+    $size  = sanitize_text_field( $atts['size'] );
+    $style = sanitize_text_field( $atts['style'] );
+
+    switch ( strtolower( $size ) ) {
+        case 'big':
+            $imgsize = 'g';
             break;
-        case strtolower($size) === "big":
-            $imgsize = "g";
-            break;
+        case 'small':
         default:
-            $size = "s";
+            $size    = 'small';
+            $imgsize = 's';
+            break;
     }
 
-    $size = sanitize_text_field( $size );
-    $style = sanitize_text_field( $style );
-    $products = sanitize_text_field( $products );
-
-    // Content
-    $products = explode(" ", $content, 20);
+    // Content: sanitize $content first (defaulting to empty string if null), then explode
+    $clean_content = sanitize_text_field( (string) $content );
+    $products      = array_filter( explode( ' ', $clean_content, 20 ) );
 
     // DemoID from DB
     $demoid = get_option( 'stampinup-demoid' );
-	
-	// HOSTCODE from DB
+
+    // HOSTCODE from DB
     $hostcode = get_option( 'stampinup-hostcode' );
-	if ( $hostcode != '' ) {
-		$hostcode = "&hostcode=$hostcode";
-	}
+    if ( $hostcode != '' ) {
+        $hostcode = "&hostcode=$hostcode";
+    }
 
     // Code
     $return = "<div class=\"$style $style-wrap\">\n";
-    //$return.= "<!-- $content :".count($products)." -->\n";
-    foreach ($products as $product) {
-        //$return.= "<!-- $product -->\n";
-        if ( preg_match( "/^[0-9]{6}$/", $product) ) {
-            $return.= "  <div class=\"$style-item $style-item-$size\">\n";
-            $return.= "    <a href=\"https://www.stampinup.de/products/$product?demoid=$demoid$hostcode\" 
+    foreach ( $products as $product ) {
+        if ( preg_match( "/^[0-9]{6}$/", $product ) ) {
+            $return .= "  <div class=\"$style-item $style-item-$size\">\n";
+            $return .= "    <a href=\"https://www.stampinup.de/products/$product?demoid=$demoid$hostcode\" 
                 alt=\"Stampin Up Product $product\" title=\"Stampin Up Online Shop Product $product\" target=\"_blank\">
                 <img src=\"//www2.stampinup.com/images/EC/$product$imgsize.jpg\" alt=\"Stampin Up Product $product\"></a>";
-            /*$return.= "    <a href=\"http://www2.stampinup.com/ECWeb/ProductDetails.aspx?productID=$product&demoid=$demoid\" 
-                alt=\"Stampin Up Product $product\" title=\"Stampin Up Online Shop Product $product\" target=\"_blank\">
-                <img src=\"//www2.stampinup.com/images/EC/$product$imgsize.jpg\" alt=\"Stampin Up Product $product\"></a>";*/
-            $return.= "  </div>\n";
+            $return .= "  </div>\n";
         }
     }
-    $return.= "</div>\n";
+    $return .= "</div>\n";
 
-    return $return;   
+    return $return;
 }
 add_shortcode( 'stampused', 'stempeltier_stampused_sc' );
 
